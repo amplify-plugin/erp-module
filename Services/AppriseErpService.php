@@ -556,8 +556,8 @@ class AppriseErpService implements ErpApiInterface
 
                         "paymentAcctID" => $credentials['card_token'] ?? '',
                         "ccLast4" => $credentials['card_number'] ?? '',
-                        "ccExpMonth" => $cardExpiry[0] ? intval($cardExpiry[0]) : null,
-                        "ccExpYear" => $cardExpiry[1] ? intval($cardExpiry[1]) : null,
+                        // ccExpMonth/ccExpYear are Int32 on the ERP side and reject
+                        // null; they are appended below only when a card expiry exists.
                         "ccClaimTicket" => true,
                         "creditCardType" => $credentials['card_type'] ?? '',
                         "creditCardName" => $credentials['card_holder_name'] ?? '',
@@ -566,9 +566,35 @@ class AppriseErpService implements ErpApiInterface
                 ],
             ];
 
+            if (isset($cardExpiry[0]) && $cardExpiry[0] !== '') {
+                $payload['headers'][0]['ccExpMonth'] = intval($cardExpiry[0]);
+            }
+
+            if (isset($cardExpiry[1]) && $cardExpiry[1] !== '') {
+                $payload['headers'][0]['ccExpYear'] = intval($cardExpiry[1]);
+            }
+
             $payload['headers'][0] += $taxFields;
 
             $response = $this->post('/orders', $payload);
+
+            // ASP.NET validation failures (4xx) return a ProblemDetails body
+            // without statusReports; normalize it to the failure shape the
+            // adapter expects so rejected orders are not treated as success.
+            if (!isset($response['validationErrorCount']) && isset($response['status'])) {
+                $messages = collect($response['errors'] ?? [])
+                    ->flatten()
+                    ->filter()
+                    ->unique()
+                    ->implode(' | ');
+
+                $response = [
+                    'validationErrorCount' => 1,
+                    'statusReports' => [
+                        ['msgNum' => 1, 'statLine' => $messages !== '' ? $messages : ($response['title'] ?? 'ERP order creation failed.')],
+                    ],
+                ];
+            }
 
             $response = array_merge($response, ['orderInfo' => $orderInfo]);
 

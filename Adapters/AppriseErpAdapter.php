@@ -385,7 +385,9 @@ class AppriseErpAdapter implements ErpApiInterface
 
         $model->Message = null;
 
-        if ($orderInfo['validationErrorCount'] != 0) {
+        // The ERP error response and the exception fallback path both omit
+        // validationErrorCount; treat a missing value as zero validation errors.
+        if (($orderInfo['validationErrorCount'] ?? 0) != 0) {
             $model->Message = collect($orderInfo['statusReports'] ?? [])
                 ->filter(fn ($item) => is_numeric($item['msgNum']) && !in_array($item['msgNum'], [19558, 19550, 19602, 19616]))
                 ->pluck('statLine')
