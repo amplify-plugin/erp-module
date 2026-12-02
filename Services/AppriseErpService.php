@@ -578,6 +578,33 @@ class AppriseErpService implements ErpApiInterface
 
             $response = $this->post('/orders', $payload);
 
+            // The webshop's unit-of-measure values come from the storefront
+            // catalogue (e.g. "CRTN" labels), which are not necessarily codes
+            // the Apprise order-import UOM validation knows (msgNum 19693 /
+            // 14844). When the ONLY failures are UOM validation errors, retry
+            // once with the UOM codes omitted so the ERP defaults each line to
+            // the item's own stock unit of measure.
+            $uomErrorNumbers = [19693, 14844];
+            $hasUomError = collect($response['statusReports'] ?? [])
+                ->contains(fn ($report) => in_array((int)($report['msgNum'] ?? 0), $uomErrorNumbers));
+
+            if (($response['validationErrorCount'] ?? 0) > 0 && $hasUomError) {
+                $retryPayload = $payload;
+                $retryPayload['headers'][0]['lines'] = array_map(function ($line) {
+                    $line['unitOfMeasureCode'] = '';
+                    $line['unitOfMeasure'] = '';
+
+                    return $line;
+                }, $retryPayload['headers'][0]['lines']);
+
+                $retryResponse = $this->post('/orders', $retryPayload);
+
+                if ((int)($retryResponse['validationErrorCount'] ?? 1) === 0
+                    && (int)($retryResponse['ordersCreatedCount'] ?? 0) > 0) {
+                    $response = $retryResponse;
+                }
+            }
+
             // ASP.NET validation failures (4xx) return a ProblemDetails body
             // without statusReports; normalize it to the failure shape the
             // adapter expects so rejected orders are not treated as success.
