@@ -262,14 +262,28 @@ class DefaultErpAdapter implements ErpApiInterface
             $model->ItemNumber = $attributes['item_number'] ?? null;
             $model->WarehouseID = $attributes['warehouse_id'] ?? null;
             $model->Price = $attributes['price'];
-            // $model->QtyBreak_1 = 1;
-            // $model->QtyPrice_1 = $attributes['price'];
-            // $model->QtyBreak_2 = $attributes['quantity_available'] ?? null;
-            // $model->QtyPrice_2 = $model->QtyPrice_1 - 5;
-            $model->ListPrice = $attributes['list_price'] ?? null;
-            $model->StandardPrice = $attributes['list_price'] ?? null;
-            $model->ExtendedPrice = $attributes['list_price'] ?? null;
-            $model->OrderPrice = $attributes['price'];
+
+            $model->QtyBreakExist = true;
+
+            $model->QtyBreak_1 = 10;
+            $model->QtyPrice_1 = $attributes['list_price_1'];
+
+            $model->QtyBreak_2 = 50;
+            $model->QtyPrice_2 = $attributes['list_price_2'] ?? null;
+
+            $model->QtyBreak_3 = 100;
+            $model->QtyPrice_3 = $attributes['list_price_3'] ?? null;
+
+            $model->QtyBreak_4 =200;
+            $model->QtyPrice_4 = $attributes['list_price_4'] ?? null;
+
+            $model->QtyBreak_5 = 500;
+            $model->QtyPrice_5 = $attributes['list_price_5'] ?? null;
+
+            $model->ListPrice = $attributes['list_price_1'] ?? null;
+            $model->StandardPrice = $attributes['standard_price'] ?? null;
+            $model->ExtendedPrice = $attributes['extended_price'] ?? null;
+            $model->OrderPrice = $attributes['order_price'] ?? null;
             $model->UnitOfMeasure = $attributes['unit_of_measure'] ?? 'EA';
             $model->PricingUnitOfMeasure = ucwords(strtolower($attributes['pricing_unit_of_measure'] ?? 'EA'));
             $model->DefaultSellingUnitOfMeasure = $attributes['default_selling_unit_of_measure'] ?? 'EA';
