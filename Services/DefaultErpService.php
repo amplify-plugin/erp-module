@@ -173,7 +173,7 @@ class DefaultErpService implements ErpApiInterface
             $warehouses = [];
             $item_list = [];
 
-            if (isset($filters['warehouse']) && !empty($filters['warehouse'])) {
+            if (!empty($filters['warehouse'])) {
                 $warehouseStr = $filters['warehouse'];
                 $warehouseCollection->each(function ($wh) use (&$warehouses, &$warehouseStr) {
                     if (stripos($warehouseStr, $wh->WarehouseNumber) !== false) {
@@ -187,16 +187,20 @@ class DefaultErpService implements ErpApiInterface
                 });
             }
 
-            $products = Product::select('id', 'product_code', 'selling_price', 'msrp', 'uom')->whereIn('product_code', array_map(fn($item) => trim($item['item']), $items))->get();
+            $products = Product::select('id', 'product_code', 'selling_price', 'msrp', 'uom', 'pack_size', 'min_order_qty', 'qty_interval', 'allow_back_order', 'own_truck_only')
+                ->whereIn('product_code', array_map(fn($item) => trim($item['item']), $items))->get();
 
-            foreach ($products ?? [] as $item) {
+            $inputItems = collect($items);
+
+            foreach ($products as $item) {
                 foreach ($warehouses as $warehouse) {
                     $selling_price = $this->customerSpecialPrice(floatval(preg_replace('/[^\d\.]/', '', $item->selling_price)), $item->id);
                     $availability = ProductAvailability::firstOrCreate([
                         'product_id' => $item->id,
                         'item_number' => $item->product_code,
                         'warehouse_id' => $warehouse,
-                    ], [
+                    ],
+                        [
                         'product_id' => $item->id,
                         'item_number' => $item->product_code,
                         'warehouse_id' => $warehouse,
@@ -218,7 +222,19 @@ class DefaultErpService implements ErpApiInterface
                         'default_selling_unit_of_measure' => $item->uom ?? 'EA',
                         'quantity_available' => rand(0, 500),
                         'quantity_on_order' => 1,
-                    ]);
+                    ]
+                    );
+
+                    $i = $inputItems->firstWhere('item', $item->product_code);
+
+                    $availability->allow_backorder = $item->allow_back_order;
+                    $availability->unit_of_measure = $item->uom;
+                    $availability->own_track_only = $item->own_truck_only;
+                    $availability->min_order_qty = $item->min_order_qty;
+                    $availability->qty_interval = $item->qty_interval;
+                    $availability->order_price = $selling_price;
+                    $availability->quantity_on_order = $i['qty'] ?? $item->min_order_qty;
+                    $availability->extended_price = ($i['qty'] ?? $item->min_order_qty) * $availability->order_price;
 
                     $item_list[] = $availability;
 

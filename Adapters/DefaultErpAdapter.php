@@ -290,6 +290,10 @@ class DefaultErpAdapter implements ErpApiInterface
             $model->AverageLeadTime = $attributes['average_lead_time'] ?? null;
             $model->QuantityAvailable = $attributes['quantity_available'] ?? null;
             $model->QuantityOnOrder = $attributes['quantity_on_order'] ?? null;
+            $model->OwnTruckOnly = $attributes['own_track_only'] ?? null;
+            $model->MinOrderQuantity = $attributes['min_order_qty'] ?? null;
+            $model->QuantityInterval = $attributes['qty_interval'] ?? null;
+            $model->AllowBackOrder = $attributes['allow_backorder'] ?? null;
         }
 
         return $model;
