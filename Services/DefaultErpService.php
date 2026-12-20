@@ -195,6 +195,11 @@ class DefaultErpService implements ErpApiInterface
             foreach ($products as $item) {
                 foreach ($warehouses as $warehouse) {
                     $selling_price = $this->customerSpecialPrice(floatval(preg_replace('/[^\d\.]/', '', $item->selling_price)), $item->id);
+
+                    if (empty($selling_price)) {
+                        $selling_price = rand(1, 10000);
+                    }
+
                     $availability = ProductAvailability::firstOrCreate([
                         'product_id' => $item->id,
                         'item_number' => $item->product_code,
