@@ -197,7 +197,7 @@ class DefaultErpService implements ErpApiInterface
                     $selling_price = $this->customerSpecialPrice(floatval(preg_replace('/[^\d\.]/', '', $item->selling_price)), $item->id);
 
                     if (empty($selling_price)) {
-                        $selling_price = rand(1, 10000);
+                        $selling_price = rand(1, 1000);
                     }
 
                     $availability = ProductAvailability::firstOrCreate([
