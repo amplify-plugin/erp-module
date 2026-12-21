@@ -237,7 +237,6 @@ class DefaultErpService implements ErpApiInterface
                     $availability->own_track_only = $item->own_truck_only;
                     $availability->min_order_qty = $item->min_order_qty;
                     $availability->qty_interval = $item->qty_interval;
-                    $availability->order_price = $selling_price;
                     $availability->quantity_on_order = $i['qty'] ?? $item->min_order_qty;
                     $availability->extended_price = ($i['qty'] ?? $item->min_order_qty) * $availability->order_price;
 
